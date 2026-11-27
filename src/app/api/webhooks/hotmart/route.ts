@@ -501,7 +501,12 @@ export async function POST(req: NextRequest) {
     const current = await loadCurrentSubscription();
     let revoke: boolean;
 
-    if (current?.kiwify_subscription_id && subscriberCode) {
+    if (current?.plan === 'lifetime') {
+      // Vitalício só cai com o estorno do próprio vitalício (plano resolvido pelo
+      // produto). Estorno de assinatura antiga não pode derrubá-lo — nem quando o
+      // pagamento antigo não está em payments, caso em que a regra abaixo revogaria.
+      revoke = plan === 'lifetime';
+    } else if (current?.kiwify_subscription_id && subscriberCode) {
       revoke = current.kiwify_subscription_id === subscriberCode;
     } else if (!current?.kiwify_subscription_id) {
       // Sem código armazenado não há o que comparar (acontece depois de um

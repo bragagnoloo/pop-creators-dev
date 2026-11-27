@@ -89,13 +89,17 @@ function expiresAt(plan: PlanId, dateNextCharge?: number): string {
   return new Date(next).toISOString();
 }
 
-/** E-mail de boas-vindas do Membro Fundador (benefícios + consultoria). */
-function notifyFounder(userId: string, oldSubscription: FounderOldSubscription): void {
+function notifyEmail(event: string, data: Record<string, unknown>): void {
   fetch('https://poplinecreators.com.br/api/email/notify', {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify({ event: 'founder-welcome', data: { userId, oldSubscription } }),
+    body:    JSON.stringify({ event, data }),
   }).catch(() => {});
+}
+
+/** E-mail de boas-vindas do Membro Fundador (benefícios + consultoria). */
+function notifyFounder(userId: string, oldSubscription: FounderOldSubscription): void {
+  notifyEmail('founder-welcome', { userId, oldSubscription });
 }
 
 export async function POST(req: NextRequest) {
@@ -365,20 +369,13 @@ export async function POST(req: NextRequest) {
         ? current?.kiwify_subscription_id ?? null
         : null;
       if (oldCode) {
-        // Assinatura antiga pode ser da Kiwify (gateway anterior): a API da
-        // Hotmart não a cancela, então vai direto para o aviso manual.
-        const gateway = current?.provider === 'hotmart' ? 'Hotmart' : 'Kiwify';
-        const result  = gateway === 'Hotmart' ? await cancelHotmartSubscription(oldCode) : 'not_configured';
+        // Sem credenciais da API (decisão de 27/11/2026), cancelHotmartSubscription
+        // devolve 'not_configured' e o próprio comprador cancela: recebe um e-mail
+        // só com o passo a passo. Não é venda travada, então a equipe não é alertada.
+        const result = current?.provider === 'hotmart' ? await cancelHotmartSubscription(oldCode) : 'not_configured';
         oldSubscription = result === 'cancelled' ? 'cancelled' : 'manual';
-        if (result !== 'cancelled') {
-          alertStuckSale({
-            motivo:     `Fundador com assinatura recorrente antiga: cancelar a renovação na ${gateway}`,
-            email,
-            transacao:  transaction,
-            assinatura: oldCode,
-            api:        gateway === 'Kiwify' ? 'assinatura da Kiwify'
-              : result === 'not_configured' ? 'credenciais da API não configuradas' : 'falha na API',
-          });
+        if (oldSubscription === 'manual' && paymentError?.code !== '23505') {
+          notifyEmail('founder-cancel-old', { userId });
         }
       }
     }

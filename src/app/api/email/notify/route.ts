@@ -14,6 +14,7 @@ import DeliveryScheduledEmail from '@/emails/delivery-scheduled';
 import CampaignNoticeEmail from '@/emails/campaign-notice';
 import PlanSubscribedEmail from '@/emails/plan-subscribed';
 import FounderWelcomeEmail, { type FounderOldSubscription } from '@/emails/founder-welcome';
+import FounderCancelOldEmail from '@/emails/founder-cancel-old';
 import { COMMUNITY_URL } from '@/lib/purchase-access';
 import SubscriptionCancelledEmail from '@/emails/subscription-cancelled';
 import RefundConfirmedEmail from '@/emails/refund-confirmed';
@@ -235,6 +236,26 @@ export async function POST(req: NextRequest) {
               ? data.oldSubscription as FounderOldSubscription
               : null,
           }),
+          true,
+        );
+        break;
+      }
+
+      case 'founder-cancel-old': {
+        // Mesma trava do founder-welcome: só para fundador ativo.
+        const { data: founder } = await supabaseAdmin
+          .from('founders')
+          .select('user_id')
+          .eq('user_id', data.userId as string)
+          .is('revoked_at', null)
+          .maybeSingle();
+        if (!founder) break;
+        const user = await getUserEmailData(data.userId as string);
+        if (!user) break;
+        await sendEmail(
+          user.email,
+          'Ação necessária: cancele a renovação da sua assinatura antiga',
+          React.createElement(FounderCancelOldEmail, { fullName: user.fullName }),
           true,
         );
         break;

@@ -59,8 +59,8 @@ export default function FounderWelcomeEmail({
           <Text style={noticeText}>
             <strong>Importante:</strong> você tinha uma assinatura recorrente ativa. Para não ser cobrado(a)
             de novo, cancele a renovação dela em{' '}
-            <Link href="https://consumer.hotmart.com/purchase" style={link}>Minhas compras na Hotmart</Link>.
-            Se precisar de ajuda, chame o time na Comunidade VIP.
+            <Link href="https://consumer.hotmart.com/purchase" style={link}>Minhas compras na Hotmart</Link>{' '}
+            (ou na Kiwify, se você assinou por lá). Se precisar de ajuda, chame o time na Comunidade VIP.
           </Text>
         </Section>
       )}

@@ -114,6 +114,21 @@ export async function POST(req: NextRequest) {
       .eq('kiwify_order_id', order_id);
   }
 
+  // Quem virou Vitalício (Hotmart) pode ter uma assinatura antiga na Kiwify.
+  // Renovação, estorno ou cancelamento dela não pode mexer no vitalício: o
+  // evento já ficou registrado acima, e a equipe cancela a renovação à mão.
+  if (userId) {
+    const { data: current } = await supabase
+      .from('subscriptions')
+      .select('plan')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (current?.plan === 'lifetime') {
+      console.warn('[webhook/kiwify] evento ignorado: usuário é vitalício', { userId, webhook_event_type, order_id });
+      return NextResponse.json({ ok: true, skipped: 'lifetime' });
+    }
+  }
+
   if (webhook_event_type === 'order_approved' || webhook_event_type === 'subscription_renewed') {
     const plan = resolvePlan(payload);
     if (!plan) {

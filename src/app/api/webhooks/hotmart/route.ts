@@ -167,13 +167,14 @@ export async function POST(req: NextRequest) {
     if (!userId) return null;
     const { data } = await supabase
       .from('subscriptions')
-      .select('plan, expires_at, kiwify_subscription_id')
+      .select('plan, expires_at, kiwify_subscription_id, provider')
       .eq('user_id', userId)
       .maybeSingle();
     return (data as {
       plan: PlanId;
       expires_at: string | null;
       kiwify_subscription_id: string | null;
+      provider: string | null;
     } | null) ?? null;
   }
 
@@ -364,15 +365,19 @@ export async function POST(req: NextRequest) {
         ? current?.kiwify_subscription_id ?? null
         : null;
       if (oldCode) {
-        const result = await cancelHotmartSubscription(oldCode);
+        // Assinatura antiga pode ser da Kiwify (gateway anterior): a API da
+        // Hotmart não a cancela, então vai direto para o aviso manual.
+        const gateway = current?.provider === 'hotmart' ? 'Hotmart' : 'Kiwify';
+        const result  = gateway === 'Hotmart' ? await cancelHotmartSubscription(oldCode) : 'not_configured';
         oldSubscription = result === 'cancelled' ? 'cancelled' : 'manual';
         if (result !== 'cancelled') {
           alertStuckSale({
-            motivo:     'Fundador com assinatura recorrente antiga: cancelar a renovação na Hotmart',
+            motivo:     `Fundador com assinatura recorrente antiga: cancelar a renovação na ${gateway}`,
             email,
             transacao:  transaction,
             assinatura: oldCode,
-            api:        result === 'not_configured' ? 'credenciais da API não configuradas' : 'falha na API',
+            api:        gateway === 'Kiwify' ? 'assinatura da Kiwify'
+              : result === 'not_configured' ? 'credenciais da API não configuradas' : 'falha na API',
           });
         }
       }

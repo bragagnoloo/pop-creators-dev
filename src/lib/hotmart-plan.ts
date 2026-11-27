@@ -5,6 +5,7 @@ import type { PlanId } from '@/types';
 // De qual plano é uma compra da Hotmart. Do mais específico para o mais geral:
 //
 //   1. código da oferta (exato, ou com sufixo: 'rxeqtcodJWT' → 'rxeqtcod')
+//   1b. id do produto (só produtos de plano único, como o Vitalício)
 //   2. id do plano da assinatura na Hotmart
 //   3. nome do plano da assinatura na Hotmart
 //   4. preço de tabela
@@ -21,6 +22,7 @@ type PlanSource = {
       price?: { value?: number };
       full_price?: { value?: number };
     };
+    product?: { id?: number | string };
     subscription?: { plan?: { id?: number | string; name?: string } };
   };
 };
@@ -43,6 +45,14 @@ const OFFER_MAP: Record<string, PlanId> = {
   // Friday (R$ 999) e preço base (R$ 2.000).
   '8vjtk35y': 'lifetime',
   uzkzp51i:   'lifetime',
+  n8ghec15:   'lifetime',
+};
+
+// Produto inteiro → plano. O Vitalício é um produto próprio: qualquer oferta
+// dele (inclusive as criadas depois na Hotmart) libera o vitalício. Em 27/11/2026
+// uma venda pela oferta n8ghec15, ainda não mapeada, pagou e não ativou.
+const PRODUCT_MAP: Record<string, PlanId> = {
+  '9088960': 'lifetime', // POPline Creators – Acesso Vitalício (N108692877Q)
 };
 
 // Plano da assinatura na Hotmart (produto 8038052). REC_Plano Anual é a
@@ -68,6 +78,11 @@ export function resolvePlan(payload: PlanSource): PlanId | null {
     if (OFFER_MAP[code]) return OFFER_MAP[code];
     const byPrefix = Object.keys(OFFER_MAP).find(k => k && code.startsWith(k));
     if (byPrefix) return OFFER_MAP[byPrefix];
+  }
+
+  const productId = payload.data?.product?.id;
+  if (productId !== undefined && PRODUCT_MAP[String(productId)]) {
+    return PRODUCT_MAP[String(productId)];
   }
 
   const hotmartPlan = payload.data?.subscription?.plan;

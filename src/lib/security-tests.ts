@@ -136,7 +136,7 @@ type Test = { id: string; description: string; run: (ctx: Ctx) => Promise<{ pass
 const AUTHENTICATED_FUNCTIONS = [
   'add_campaign_guest', 'apply_with_term', 'can_manage_campaign', 'clear_delivery_content_url',
   'complete_stage', 'create_notice', 'disqualify_participant', 'flag_withdrawal',
-  'get_admin_application_stats', 'get_admin_user_ranks', 'get_ai_usage_current_month',
+  'get_admin_application_stats', 'get_admin_user_ranks', 'get_ai_usage_current_month', 'get_founder_ids',
   'get_alltime_ranking', 'get_campaign_archive_impact', 'get_creator_publication_schedule',
   'get_lesson_comments', 'get_monthly_ranking', 'get_user_ranking_stats', 'init_campaign_schedule',
   'is_admin', 'is_any_admin', 'is_campaign_participant', 'is_master_admin', 'mark_joined_group',

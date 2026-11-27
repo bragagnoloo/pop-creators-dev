@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
+import FounderBadge from '@/components/ui/FounderBadge';
+import { useFounderIds } from '@/hooks/useFounderIds';
 import { getAdminRanking, type AdminRankingEntry } from '@/services/ranking';
 import { useRequireTab } from '@/lib/hooks/useRequireTab';
 import { PlanId } from '@/types';
@@ -14,6 +16,7 @@ const PLAN_LABEL: Record<PlanId, string> = {
   monthly: 'Mensal',
   semester: 'Semestral',
   yearly: 'Anual',
+  lifetime: 'Vitalício',
 };
 
 function currentYearMonth(): { year: number; month: number } {
@@ -76,6 +79,7 @@ export default function AdminRankingPage() {
   const [filterCity, setFilterCity] = useState('');
   const [entries, setEntries] = useState<AdminRankingEntry[]>([]);
   const [loading, setLoading] = useState(false);
+  const { founderIds } = useFounderIds();
 
   // Fetch ranking whenever filters change
   useEffect(() => {
@@ -208,7 +212,12 @@ export default function AdminRankingPage() {
               {entries.map(e => (
                 <tr key={e.userId} className="border-b border-border last:border-0 hover:bg-surface-hover transition-colors">
                   <td className="px-6 py-3 text-sm font-medium">#{e.rank}</td>
-                  <td className="px-6 py-3 text-sm">{e.fullName}</td>
+                  <td className="px-6 py-3 text-sm">
+                    <span className="inline-flex items-center gap-1.5">
+                      {e.fullName}
+                      {founderIds.has(e.userId) && <FounderBadge size="xs" />}
+                    </span>
+                  </td>
                   <td className="px-6 py-3 text-sm text-text-secondary">{e.email}</td>
                   <td className="px-6 py-3 text-sm">{PLAN_LABEL[e.plan] ?? e.plan}</td>
                   <td className="px-6 py-3 text-sm text-text-secondary">{e.state || '—'}</td>

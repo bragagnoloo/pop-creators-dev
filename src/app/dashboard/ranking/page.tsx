@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/providers/AuthProvider';
 import Avatar from '@/components/ui/Avatar';
 import Badge from '@/components/ui/Badge';
+import FounderBadge from '@/components/ui/FounderBadge';
+import { useFounderIds } from '@/hooks/useFounderIds';
 import { RankingEntry } from '@/types';
 import { getMonthlyRanking, getAllTimeRanking, getUserRankingStats } from '@/services/ranking';
 import { ROUTES } from '@/lib/constants';
@@ -13,19 +15,24 @@ import { ROUTES } from '@/lib/constants';
 const MEDAL = ['🥇', '🥈', '🥉'];
 
 const PLAN_LABEL: Record<string, string> = {
+  lifetime: 'Vitalício',
   semester: 'Semestral',
   yearly: 'Anual',
   monthly: 'Mensal',
   free: 'Gratuito',
 };
 
+const isHighlightPlan = (plan: string) => plan === 'yearly' || plan === 'lifetime';
+
 function PodiumCard({
   entry,
   isMe,
+  isFounder,
   position,
 }: {
   entry: RankingEntry;
   isMe: boolean;
+  isFounder: boolean;
   position: 'first' | 'second' | 'third';
 }) {
   const heights = { first: 'h-28', second: 'h-20', third: 'h-16' };
@@ -42,6 +49,7 @@ function PodiumCard({
         <p className={`font-semibold text-text-primary ${textSizes[position]} max-w-[80px] truncate`}>
           {entry.fullName.split(' ')[0]}
         </p>
+        {isFounder && <div className="my-0.5"><FounderBadge size="xs" /></div>}
         <p className="text-popline-pink font-bold text-sm">{entry.totalPoints.toLocaleString('pt-BR')} pts</p>
       </div>
       <div className={`w-full rounded-t-lg gradient-bg ${heights[position]} flex items-end justify-center pb-2`}>
@@ -51,7 +59,7 @@ function PodiumCard({
   );
 }
 
-function RankRow({ entry, isMe }: { entry: RankingEntry; isMe: boolean }) {
+function RankRow({ entry, isMe, isFounder }: { entry: RankingEntry; isMe: boolean; isFounder: boolean }) {
   return (
     <div
       className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
@@ -64,11 +72,14 @@ function RankRow({ entry, isMe }: { entry: RankingEntry; isMe: boolean }) {
         #{entry.rank}
       </span>
       <Avatar src={entry.photoUrl} name={entry.fullName} size="sm" />
-      <p className={`flex-1 font-medium text-sm truncate ${isMe ? 'text-popline-light' : 'text-text-primary'}`}>
-        {entry.fullName}
-        {isMe && <span className="ml-1 text-xs text-text-secondary">(você)</span>}
-      </p>
-      <Badge variant={entry.plan === 'yearly' ? 'pink' : 'default'}>
+      <div className="flex-1 min-w-0 flex items-center gap-1.5">
+        <p className={`font-medium text-sm truncate ${isMe ? 'text-popline-light' : 'text-text-primary'}`}>
+          {entry.fullName}
+          {isMe && <span className="ml-1 text-xs text-text-secondary">(você)</span>}
+        </p>
+        {isFounder && <FounderBadge size="xs" />}
+      </div>
+      <Badge variant={isHighlightPlan(entry.plan) ? 'pink' : 'default'}>
         {PLAN_LABEL[entry.plan] ?? entry.plan}
       </Badge>
       <span className={`font-bold text-sm shrink-0 ${isMe ? 'text-popline-pink' : 'text-text-primary'}`}>
@@ -112,8 +123,9 @@ function HowItWorksSection() {
       <div className="bg-surface border border-border rounded-2xl p-5 space-y-2">
         <h3 className="font-semibold text-text-primary text-sm uppercase tracking-wide">Quem pode participar</h3>
         <p className="text-sm text-text-secondary leading-relaxed">
-          Apenas assinantes dos planos <span className="text-text-primary font-medium">Semestral</span> e{' '}
-          <span className="text-text-primary font-medium">Anual</span> acumulam pontos e aparecem no ranking.
+          Apenas assinantes dos planos <span className="text-text-primary font-medium">Semestral</span>,{' '}
+          <span className="text-text-primary font-medium">Anual</span> e{' '}
+          <span className="text-text-primary font-medium">Vitalício</span> acumulam pontos e aparecem no ranking.
           Usuários dos planos Mensal e Gratuito não pontuam, mas podem assinar um plano elegível a qualquer momento.
         </p>
       </div>
@@ -169,6 +181,7 @@ export default function RankingPage() {
   const rest = entries.slice(3);
 
   const myUserId = user?.id;
+  const { founderIds } = useFounderIds();
 
   return (
     <div className="py-8 max-w-2xl mx-auto">
@@ -211,9 +224,10 @@ export default function RankingPage() {
                   <p className="font-bold text-text-primary">
                     {myRank ? `#${myRank}` : 'Fora do top 50'}
                   </p>
-                  <Badge variant={stats.plan === 'yearly' ? 'pink' : 'default'}>
+                  <Badge variant={isHighlightPlan(stats.plan) ? 'pink' : 'default'}>
                     {PLAN_LABEL[stats.plan] ?? stats.plan}
                   </Badge>
+                  {myUserId && founderIds.has(myUserId) && <FounderBadge />}
                 </div>
               </div>
               <div className="text-right">
@@ -252,18 +266,21 @@ export default function RankingPage() {
                       <PodiumCard
                         entry={podium[1]}
                         isMe={podium[1].userId === myUserId}
+                        isFounder={founderIds.has(podium[1].userId)}
                         position="second"
                       />
                     )}
                     <PodiumCard
                       entry={podium[0]}
                       isMe={podium[0].userId === myUserId}
+                      isFounder={founderIds.has(podium[0].userId)}
                       position="first"
                     />
                     {podium[2] && (
                       <PodiumCard
                         entry={podium[2]}
                         isMe={podium[2].userId === myUserId}
+                        isFounder={founderIds.has(podium[2].userId)}
                         position="third"
                       />
                     )}
@@ -279,6 +296,7 @@ export default function RankingPage() {
                       key={entry.userId}
                       entry={entry}
                       isMe={entry.userId === myUserId}
+                      isFounder={founderIds.has(entry.userId)}
                     />
                   ))}
                 </div>
@@ -297,6 +315,7 @@ export default function RankingPage() {
                       totalPoints: myPoints,
                     }}
                     isMe
+                    isFounder={!!myUserId && founderIds.has(myUserId)}
                   />
                 </div>
               )}

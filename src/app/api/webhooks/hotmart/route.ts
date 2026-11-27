@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
-import { PLANS } from '@/services/subscriptions';
+import { PLANS, LIFETIME_EXPIRES_AT } from '@/services/subscriptions';
+import { cancelHotmartSubscription } from '@/lib/hotmart-api';
+import type { FounderOldSubscription } from '@/emails/founder-welcome';
 import { sendCAPIEvents, sha256, digitsOnly } from '@/lib/meta-capi';
 import {
   ensurePurchaseAccount, markUnconfirmedForAccess, syncPurchaseRecord, sendAccessEmail,
@@ -74,6 +76,8 @@ type ProfileRow = {
  * cortesia, é limite do que se aceita de um campo não confiável.
  */
 function expiresAt(plan: PlanId, dateNextCharge?: number): string {
+  // Vitalício é pagamento único: não há próxima cobrança nem duração.
+  if (plan === 'lifetime') return LIFETIME_EXPIRES_AT;
   const months   = PLANS[plan].durationMonths;
   const fallback = new Date(Date.now() + months * 30 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -83,6 +87,15 @@ function expiresAt(plan: PlanId, dateNextCharge?: number): string {
   if (next <= Date.now() || next > teto) return fallback;
 
   return new Date(next).toISOString();
+}
+
+/** E-mail de boas-vindas do Membro Fundador (benefícios + consultoria). */
+function notifyFounder(userId: string, oldSubscription: FounderOldSubscription): void {
+  fetch('https://poplinecreators.com.br/api/email/notify', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ event: 'founder-welcome', data: { userId, oldSubscription } }),
+  }).catch(() => {});
 }
 
 export async function POST(req: NextRequest) {
@@ -328,6 +341,43 @@ export async function POST(req: NextRequest) {
       capi_event_id:   transaction,
     });
 
+    // Acesso Vitalício → Membro Fundador (tag + 500 pontos, idempotente). Se a
+    // pessoa tinha assinatura recorrente, a renovação dela seguiria cobrando:
+    // cancela pela API da Hotmart; sem credenciais ou com falha, o e-mail de
+    // fundador pede que ela cancele e a equipe recebe o alerta.
+    let oldSubscription: FounderOldSubscription = null;
+    if (plan === 'lifetime') {
+      const { error: founderError } = await supabase.rpc('grant_founder', {
+        p_user_id: userId, p_transaction: transaction,
+      });
+      if (founderError) {
+        console.error('[webhook/hotmart] grant_founder falhou', userId, founderError);
+        alertStuckSale({
+          motivo:    `Vitalício ativado, mas o fundador não foi registrado (tag/pontos): ${founderError.message}`,
+          email,
+          transacao: transaction,
+          usuario:   userId,
+        });
+      }
+
+      const oldCode = current?.plan !== 'lifetime' && current?.kiwify_subscription_id !== subscriberCode
+        ? current?.kiwify_subscription_id ?? null
+        : null;
+      if (oldCode) {
+        const result = await cancelHotmartSubscription(oldCode);
+        oldSubscription = result === 'cancelled' ? 'cancelled' : 'manual';
+        if (result !== 'cancelled') {
+          alertStuckSale({
+            motivo:     'Fundador com assinatura recorrente antiga: cancelar a renovação na Hotmart',
+            email,
+            transacao:  transaction,
+            assinatura: oldCode,
+            api:        result === 'not_configured' ? 'credenciais da API não configuradas' : 'falha na API',
+          });
+        }
+      }
+    }
+
     // CAPI — Purchase + Subscribe (event_id = transaction ⇒ dedup com o Pixel)
     if (transaction) {
       const names     = (profile.full_name ?? '').trim().split(' ').filter(Boolean);
@@ -379,7 +429,9 @@ export async function POST(req: NextRequest) {
             content_ids:   [plan],
             content_type:  'product',
             order_id:      transaction,
-            predicted_ltv: amount * (PLANS[plan].durationMonths >= 12 ? 1 : 12 / PLANS[plan].durationMonths),
+            predicted_ltv: plan === 'lifetime' || PLANS[plan].durationMonths >= 12
+              ? amount
+              : amount * (12 / PLANS[plan].durationMonths),
           },
         },
       ]).catch(err => console.error('[capi] Purchase/Subscribe error:', err));
@@ -406,17 +458,24 @@ export async function POST(req: NextRequest) {
           email:       authUser!.email ?? profile.email,
           fullName:    profile.full_name || buyer?.name || '',
           planName:    PLANS[accessPlan].name,
-          expiresAt:   new Date(accessExpires).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
+          expiresAt:   accessPlan === 'lifetime'
+            ? null
+            : new Date(accessExpires).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
           variant:     accessVariant(authUser!, isRenewal),
           transaction,
         });
       }
+      // O e-mail de acesso cobre a entrada; o de fundador explica os benefícios.
+      if (plan === 'lifetime' && paymentError?.code !== '23505') notifyFounder(userId, oldSubscription);
       return NextResponse.json({ ok: true, applied: applyToSubscription, firstAccess: true });
     }
 
-    // Só avisa quando o plano realmente mudou. Mandar "seu plano mensal foi
-    // ativado" para quem segue no anual seria pior que não mandar nada.
-    if (applyToSubscription) {
+    // Fundador recebe o e-mail próprio no lugar do "plano ativado".
+    if (plan === 'lifetime') {
+      if (paymentError?.code !== '23505') notifyFounder(userId, oldSubscription);
+    } else if (applyToSubscription) {
+      // Só avisa quando o plano realmente mudou. Mandar "seu plano mensal foi
+      // ativado" para quem segue no anual seria pior que não mandar nada.
       fetch('https://poplinecreators.com.br/api/email/notify', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -471,6 +530,15 @@ export async function POST(req: NextRequest) {
         currentPlan:        current?.plan,
         transaction,
       });
+    }
+
+    // Estorno do vitalício tira a tag e os 500 pontos. revoke_founder só age se
+    // esta for a transação que concedeu, então estorno de outra compra não mexe.
+    if (plan === 'lifetime') {
+      const { error: founderError } = await supabase.rpc('revoke_founder', {
+        p_user_id: userId, p_transaction: transaction,
+      });
+      if (founderError) console.error('[webhook/hotmart] revoke_founder falhou', userId, founderError);
     }
 
     // Independente da decisão acima: o pagamento estornado é marcado como tal.

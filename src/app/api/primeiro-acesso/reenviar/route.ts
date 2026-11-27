@@ -48,9 +48,11 @@ export async function POST(req: NextRequest) {
         email,
         fullName:    profile.full_name ?? '',
         planName:    PLANS[plan].name,
-        expiresAt:   sub?.expires_at
-          ? new Date(sub.expires_at).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
-          : '—',
+        expiresAt:   plan === 'lifetime'
+          ? null
+          : sub?.expires_at
+            ? new Date(sub.expires_at).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+            : '—',
         variant:     accessVariant(auth.user, false),
         transaction: null,
       });

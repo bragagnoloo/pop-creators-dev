@@ -10,7 +10,6 @@ import MobileTopBar from '@/components/ui/MobileTopBar';
 import PromoBanner from '@/components/dashboard/PromoBanner';
 import { ROUTES } from '@/lib/constants';
 import { recordDailyLogin } from '@/services/ranking';
-import * as subService from '@/services/subscriptions';
 import { initPixelWithUser } from '@/lib/pixel';
 import { createClient } from '@/lib/supabase/client';
 
@@ -20,9 +19,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { collapsed, toggle } = useSidebarState();
   const dailyLoginRecorded = useRef(false);
 
-  // Banner da Black Friday para qualquer plano (free ou assinante), enquanto
-  // a promo estiver no ar (some sozinho após o prazo).
-  const showPromoBanner = user != null && subService.isPromoActive();
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -73,7 +69,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       <div className={`transition-[padding] duration-200 ${collapsed ? 'md:pl-16' : 'md:pl-60'}`}>
         <main className="pt-14 md:pt-8 pb-24 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
-          {showPromoBanner && <PromoBanner />}
+          {/* Black Friday e Vitalício, para qualquer plano; cada um some no próprio prazo. */}
+          <PromoBanner />
           {children}
         </main>
 

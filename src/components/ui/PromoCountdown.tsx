@@ -21,28 +21,38 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * que o tempo depende de Date.now) e também quando o prazo já passou — então
  * some sozinho no instante em que a oferta termina.
  */
-export default function PromoCountdown({ className = '' }: { className?: string }) {
+const TONES = {
+  pink: { box: 'border-popline-pink/25 bg-popline-pink/10', icon: 'text-popline-pink', label: 'text-popline-pink/80', time: 'text-popline-pink' },
+  gold: { box: 'border-gold/30 bg-gold/10', icon: 'text-gold', label: 'text-gold/80', time: 'text-gold-light' },
+};
+
+export default function PromoCountdown({
+  className = '',
+  deadline = PROMO_DEADLINE_MS,
+  tone = 'pink',
+}: { className?: string; deadline?: number; tone?: keyof typeof TONES }) {
   const [remaining, setRemaining] = useState<number | null>(null);
 
   useEffect(() => {
-    const tick = () => setRemaining(PROMO_DEADLINE_MS - Date.now());
+    const tick = () => setRemaining(deadline - Date.now());
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [deadline]);
 
   if (remaining === null || remaining <= 0) return null;
 
   const { days, hours, minutes, seconds } = breakdown(remaining);
+  const t = TONES[tone];
 
   return (
     <div
       role="timer"
       aria-label="Tempo restante da oferta"
-      className={`flex items-center justify-center gap-1.5 rounded-lg border border-popline-pink/25 bg-popline-pink/10 px-2 py-1.5 ${className}`}
+      className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 ${t.box} ${className}`}
     >
       <svg
-        className="h-3.5 w-3.5 shrink-0 text-popline-pink"
+        className={`h-3.5 w-3.5 shrink-0 ${t.icon}`}
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -54,8 +64,8 @@ export default function PromoCountdown({ className = '' }: { className?: string 
         <circle cx="12" cy="12" r="9" />
         <path d="M12 7v5l3 2" />
       </svg>
-      <span className="text-[11px] font-medium text-popline-pink/80">Termina em</span>
-      <span className="text-xs font-bold tabular-nums tracking-wide text-popline-pink">
+      <span className={`text-[11px] font-medium ${t.label}`}>Termina em</span>
+      <span className={`text-xs font-bold tabular-nums tracking-wide ${t.time}`}>
         {days > 0 && `${days}d `}
         {pad(hours)}:{pad(minutes)}:{pad(seconds)}
       </span>

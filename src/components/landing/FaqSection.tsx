@@ -50,14 +50,21 @@ const PERGUNTAS = [
   },
 ];
 
-export default function FaqSection() {
+// Só enquanto a oferta do Acesso Vitalício estiver no ar (decidido na página).
+const PERGUNTA_VITALICIO = {
+  q: 'O que é o Acesso Vitalício de Membro Fundador?',
+  a: 'É uma oferta da Black Friday, por tempo limitado e com vagas limitadas, que encerra em 30/11 às 23:59. É uma compra única, em 12x de R$ 83,25 (ou R$ 999 à vista), sem assinatura: você tem acesso à plataforma enquanto ela estiver em operação, sem mensalidade. Inclui tag dourada de Fundador, +500 pontos no ranking, a mesma prioridade do Anual (5x) e uma consultoria de 30 minutos com o time POPline, agendada pela Comunidade VIP.',
+};
+
+export default function FaqSection({ lifetime = false }: { lifetime?: boolean }) {
   const [aberta, setAberta] = useState<number | null>(0);
+  const perguntas = lifetime ? [PERGUNTA_VITALICIO, ...PERGUNTAS] : PERGUNTAS;
 
   // Dados estruturados: habilita o resultado rico de FAQ na busca do Google.
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: PERGUNTAS.map(({ q, a }) => ({
+    mainEntity: perguntas.map(({ q, a }) => ({
       '@type': 'Question',
       name: q,
       acceptedAnswer: { '@type': 'Answer', text: a },
@@ -88,7 +95,7 @@ export default function FaqSection() {
         </div>
 
         <div className="space-y-3">
-          {PERGUNTAS.map((item, i) => {
+          {perguntas.map((item, i) => {
             const ativa = aberta === i;
             return (
               <div

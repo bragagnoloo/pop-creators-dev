@@ -13,6 +13,8 @@ import WithdrawalFlaggedEmail from '@/emails/withdrawal-flagged';
 import DeliveryScheduledEmail from '@/emails/delivery-scheduled';
 import CampaignNoticeEmail from '@/emails/campaign-notice';
 import PlanSubscribedEmail from '@/emails/plan-subscribed';
+import FounderWelcomeEmail, { type FounderOldSubscription } from '@/emails/founder-welcome';
+import { COMMUNITY_URL } from '@/lib/purchase-access';
 import SubscriptionCancelledEmail from '@/emails/subscription-cancelled';
 import RefundConfirmedEmail from '@/emails/refund-confirmed';
 import BriefingPublishedEmail from '@/emails/briefing-published';
@@ -207,6 +209,33 @@ export async function POST(req: NextRequest) {
             planName: data.planName as string,
             expiresAt: data.expiresAt as string,
           }),
+        );
+        break;
+      }
+
+      case 'founder-welcome': {
+        // A rota não autentica quem chama: só envia para fundador ativo de verdade,
+        // senão qualquer um dispararia "Você agora é Membro Fundador" para qualquer conta.
+        const { data: founder } = await supabaseAdmin
+          .from('founders')
+          .select('user_id')
+          .eq('user_id', data.userId as string)
+          .is('revoked_at', null)
+          .maybeSingle();
+        if (!founder) break;
+        const user = await getUserEmailData(data.userId as string);
+        if (!user) break;
+        await sendEmail(
+          user.email,
+          'Você agora é Membro Fundador da POPline Creators',
+          React.createElement(FounderWelcomeEmail, {
+            fullName: user.fullName,
+            communityUrl: COMMUNITY_URL,
+            oldSubscription: data.oldSubscription === 'cancelled' || data.oldSubscription === 'manual'
+              ? data.oldSubscription as FounderOldSubscription
+              : null,
+          }),
+          true,
         );
         break;
       }

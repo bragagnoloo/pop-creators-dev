@@ -65,9 +65,23 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     prizes: true,
     tagline: '5x mais prioridade em campanhas + oportunidades exclusivas.',
   },
+  // Acesso Vitalício (Black Friday 2026): pagamento único, sem mensalidade.
+  // Fica fora das grades de planos; a oferta é o LifetimeOfferCard, só até
+  // LIFETIME_DEADLINE_MS. durationMonths 0: o vencimento é LIFETIME_EXPIRES_AT.
+  lifetime: {
+    id: 'lifetime',
+    name: 'Vitalício',
+    // Valor efetivamente vendido (oferta Black Friday), usado no tracking da Meta.
+    priceTotal: 999,
+    durationMonths: 0,
+    monthlyEquivalent: 0,
+    modifier: 5,
+    prizes: true,
+    tagline: 'Acesso vitalício, sem mensalidade. Membro Fundador.',
+  },
 };
 
-export const PLAN_ORDER: PlanId[] = ['yearly', 'semester', 'monthly', 'free'];
+export const PLAN_ORDER: PlanId[] = ['lifetime', 'yearly', 'semester', 'monthly', 'free'];
 
 // URLs do checkout Hotmart por plano (1 produto J106555340X, 3 ofertas).
 // Sobrescritas por env quando definidas; senão usam a URL pública da oferta.
@@ -76,7 +90,31 @@ export const CHECKOUT_URLS: Record<PlanId, string> = {
   monthly:  process.env.NEXT_PUBLIC_HOTMART_CHECKOUT_MONTHLY  || 'https://pay.hotmart.com/J106555340X?off=hp9j1u5w',
   semester: process.env.NEXT_PUBLIC_HOTMART_CHECKOUT_SEMESTER || 'https://pay.hotmart.com/J106555340X?off=9fs5f41h',
   yearly:   process.env.NEXT_PUBLIC_HOTMART_CHECKOUT_YEARLY   || 'https://pay.hotmart.com/J106555340X?off=47tdmvul',
+  // Produto separado (pagamento único). Só a oferta Black Friday é vendida.
+  lifetime: 'https://pay.hotmart.com/N108692877Q?off=8vjtk35y',
 };
+
+// ============================================================================
+// Acesso Vitalício — Black Friday 2026
+// À venda até 30/11/2026 23:59 (Brasília), ou até acabarem as 50 vagas. Depois
+// disso a oferta some de todas as telas e NÃO volta: não há data de reabertura.
+// As vagas nunca aparecem em número na tela (decisão comercial); servem só
+// para esconder a oferta quando esgotar.
+// ⚠️ A Hotmart não para de vender sozinha: desative a oferta 8vjtk35y lá no
+// prazo e ao chegar a 50 fundadores. O webhook ativa quem comprar mesmo assim.
+// ============================================================================
+export const LIFETIME_DEADLINE_MS = new Date('2026-12-01T00:00:00-03:00').getTime();
+export const LIFETIME_SEATS = 50;
+// Exibido em parcelas: 12x de R$ 83,25 = R$ 999,00. A oferta 8vjtk35y na
+// Hotmart precisa estar com o parcelamento em 12x sem juros para bater.
+export const LIFETIME_PRICE = { from: 2000, to: 999, installments: 12, installment: 83.25 };
+// Vencimento gravado para o vitalício. Data fixa e não null: o webhook trata
+// expires_at null como "sem cobertura" (ver api/webhooks/hotmart).
+export const LIFETIME_EXPIRES_AT = '2100-01-01T03:00:00.000Z';
+
+export function isLifetimeOfferActive(foundersCount: number, now: number = Date.now()): boolean {
+  return now < LIFETIME_DEADLINE_MS && foundersCount < LIFETIME_SEATS;
+}
 
 // ============================================================================
 // Promoção "Black Friday" — 30% OFF só no Plano Anual.
@@ -208,9 +246,11 @@ export async function setUserPlan(
   const info = PLANS[plan];
   const now = new Date();
   const expiresAt =
-    plan === 'free' || info.durationMonths === 0
-      ? null
-      : new Date(now.getTime() + info.durationMonths * 30 * 24 * 60 * 60 * 1000).toISOString();
+    plan === 'lifetime'
+      ? LIFETIME_EXPIRES_AT
+      : plan === 'free' || info.durationMonths === 0
+        ? null
+        : new Date(now.getTime() + info.durationMonths * 30 * 24 * 60 * 60 * 1000).toISOString();
 
   const { data } = await supabase
     .from('subscriptions')

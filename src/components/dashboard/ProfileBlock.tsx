@@ -5,6 +5,8 @@ import Card from '@/components/ui/Card';
 import Avatar from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import { InstagramIcon, TikTokIcon } from '@/components/ui/SocialIcons';
+import FounderBadge from '@/components/ui/FounderBadge';
+import { useFounderIds } from '@/hooks/useFounderIds';
 
 interface ProfileBlockProps {
   profile: UserProfile;
@@ -21,12 +23,16 @@ function formatFollowers(value: string): string {
 }
 
 export default function ProfileBlock({ profile, onEdit }: ProfileBlockProps) {
+  const { founderIds } = useFounderIds();
   return (
     <Card>
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
         <Avatar src={profile.photoUrl} name={profile.fullName} size="xl" />
         <div className="flex-1 text-center sm:text-left">
-          <h2 className="text-xl font-bold">{profile.fullName || 'Sem nome'}</h2>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+            <h2 className="text-xl font-bold">{profile.fullName || 'Sem nome'}</h2>
+            {founderIds.has(profile.userId) && <FounderBadge />}
+          </div>
           <p className="text-text-secondary text-sm mt-1">{profile.email}</p>
           {profile.whatsapp && (
             <p className="text-text-secondary text-sm mt-1">WhatsApp: {profile.whatsapp}</p>

@@ -11,6 +11,8 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import Avatar from '@/components/ui/Avatar';
+import FounderBadge from '@/components/ui/FounderBadge';
+import { useFounderIds } from '@/hooks/useFounderIds';
 import { InstagramIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 
 export default function AdminUsersPage() {
@@ -27,6 +29,7 @@ export default function AdminUsersPage() {
   const [filterCity, setFilterCity] = useState('');
   const [filterPlans, setFilterPlans] = useState<PlanId[]>([]);
   const [page, setPage] = useState(1);
+  const { founderIds } = useFounderIds();
 
   const PAGE_SIZE = 50;
 
@@ -67,7 +70,7 @@ export default function AdminUsersPage() {
   const savePlan = async () => {
     if (!planFor) return;
     const sub = await subService.setUserPlan(planFor.userId, planChoice, 'admin');
-    if (planChoice !== 'free' && sub.expiresAt) {
+    if (planChoice !== 'free' && planChoice !== 'lifetime' && sub.expiresAt) {
       fetch('/api/email/notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -180,7 +183,7 @@ export default function AdminUsersPage() {
           {cities.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
         <div className="flex items-center gap-1 bg-surface border border-border rounded-xl p-1">
-          {(['free', 'monthly', 'semester', 'yearly'] as PlanId[]).map(plan => {
+          {(['free', 'monthly', 'semester', 'yearly', 'lifetime'] as PlanId[]).map(plan => {
             const active = filterPlans.includes(plan);
             return (
               <button
@@ -224,10 +227,13 @@ export default function AdminUsersPage() {
                 <option value="monthly">Mensal · R$ 49,90</option>
                 <option value="semester">Semestral · R$ 239,40</option>
                 <option value="yearly">Anual · R$ 358,80</option>
+                <option value="lifetime">Vitalício</option>
               </select>
             </div>
             <p className="text-xs text-text-secondary">
-              Ao ativar, passa a valer por {subService.PLANS[planChoice].durationMonths || 0} mês(es).
+              {planChoice === 'lifetime'
+                ? 'Sem vencimento. Só libera o plano: tag de Fundador e 500 pontos vêm apenas da compra na Hotmart.'
+                : `Ao ativar, passa a valer por ${subService.PLANS[planChoice].durationMonths || 0} mês(es).`}{' '}
               Modificador: {subService.PLANS[planChoice].modifier}x
               {subService.PLANS[planChoice].prizes ? ' · acesso a oportunidades exclusivas' : ''}.
             </p>
@@ -249,7 +255,10 @@ export default function AdminUsersPage() {
           <div className="flex flex-col items-center gap-4">
             <Avatar src={selected.photoUrl} name={selected.fullName} size="xl" />
             <div className="text-center">
-              <h3 className="text-lg font-bold">{selected.fullName || 'Sem nome'}</h3>
+              <div className="flex items-center justify-center gap-2">
+                <h3 className="text-lg font-bold">{selected.fullName || 'Sem nome'}</h3>
+                {founderIds.has(selected.userId) && <FounderBadge />}
+              </div>
               <p className="text-sm text-text-secondary">{selected.email}</p>
               {selected.whatsapp && (
                 <p className="text-sm text-text-secondary mt-1">WhatsApp: {selected.whatsapp}</p>
@@ -325,7 +334,10 @@ export default function AdminUsersPage() {
                     <div className="flex items-center gap-3">
                       <Avatar src={profile.photoUrl} name={profile.fullName} size="sm" />
                       <div>
-                        <span className="font-medium">{profile.fullName || 'Sem nome'}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-medium">{profile.fullName || 'Sem nome'}</span>
+                          {founderIds.has(profile.userId) && <FounderBadge size="xs" />}
+                        </div>
                         <p className="text-xs text-text-secondary">{profile.email}</p>
                       </div>
                     </div>
@@ -374,7 +386,10 @@ export default function AdminUsersPage() {
               <div className="flex items-center gap-3">
                 <Avatar src={profile.photoUrl} name={profile.fullName} size="sm" />
                 <div>
-                  <p className="font-medium text-sm">{profile.fullName || 'Sem nome'}</p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="font-medium text-sm">{profile.fullName || 'Sem nome'}</p>
+                    {founderIds.has(profile.userId) && <FounderBadge size="xs" />}
+                  </div>
                   <p className="text-xs text-text-secondary">
                     {profile.city && profile.state ? `${profile.city} - ${profile.state}` : profile.email}
                   </p>
@@ -440,12 +455,14 @@ function PlanBadge({ plan }: { plan: PlanId }) {
     monthly: 'bg-blue-500/20 text-blue-400',
     semester: 'bg-popline-pink/20 text-popline-light',
     yearly: 'bg-amber-500/20 text-amber-400',
+    lifetime: 'bg-gold/20 text-gold-light',
   };
   const labels: Record<PlanId, string> = {
     free: 'Grátis',
     monthly: 'Mensal',
     semester: 'Semestral',
     yearly: 'Anual',
+    lifetime: 'Vitalício',
   };
   return (
     <span className={`text-xs px-2 py-1 rounded-full font-medium ${styles[plan]}`}>

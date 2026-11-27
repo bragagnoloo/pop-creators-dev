@@ -24,6 +24,8 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import Avatar from '@/components/ui/Avatar';
+import FounderBadge from '@/components/ui/FounderBadge';
+import { useFounderIds } from '@/hooks/useFounderIds';
 import Modal from '@/components/ui/Modal';
 import Input from '@/components/ui/Input';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
@@ -721,7 +723,7 @@ export default function CampaignControlPanel({ params }: { params: Promise<{ id:
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-medium text-sm truncate">{row.profile?.fullName || 'Sem nome'}</p>
-                      <PlanMiniBadge plan={row.plan} />
+                      <PlanMiniBadge plan={row.plan} userId={row.application.userId} />
                     </div>
                     <p className="text-xs text-text-secondary truncate">{row.profile?.email}</p>
                   </div>
@@ -843,7 +845,7 @@ function ParticipantRow({
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="font-medium text-sm truncate">{profile?.fullName || 'Sem nome'}</p>
-              <PlanMiniBadge plan={row.plan} />
+              <PlanMiniBadge plan={row.plan} userId={row.application.userId} />
               {row.application.disqualifiedAt && <Badge variant="default">Desclassificado</Badge>}
             </div>
             <p className="text-xs text-text-secondary truncate">{profile?.email}</p>
@@ -901,18 +903,24 @@ function ParticipantRow({
   );
 }
 
-function PlanMiniBadge({ plan }: { plan: PlanId }) {
-  if (plan === 'free') return null;
+function PlanMiniBadge({ plan, userId }: { plan: PlanId; userId: string }) {
+  const { founderIds } = useFounderIds();
+  const founder = founderIds.has(userId) ? <FounderBadge size="xs" /> : null;
+  if (plan === 'free') return founder;
   const styles: Record<Exclude<PlanId, 'free'>, { bg: string; label: string; icon?: string }> = {
     monthly: { bg: 'bg-blue-500/20 text-blue-400', label: 'Mensal · 1x' },
     semester: { bg: 'bg-popline-pink/20 text-popline-light', label: 'Semestral · 2x' },
     yearly: { bg: 'bg-amber-500/20 text-amber-400', label: 'Anual · 5x' },
+    lifetime: { bg: 'bg-gold/20 text-gold-light', label: 'Vitalício · 5x' },
   };
   const s = styles[plan];
   return (
-    <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${s.bg}`}>
-      {s.label}
-    </span>
+    <>
+      <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${s.bg}`}>
+        {s.label}
+      </span>
+      {founder}
+    </>
   );
 }
 

@@ -10,7 +10,7 @@ import CampaignsMarquee from '@/components/landing/CampaignsMarquee';
 import FaqSection from '@/components/landing/FaqSection';
 import CTASection from '@/components/landing/CTASection';
 import Footer from '@/components/landing/Footer';
-import { isPromoActive } from '@/services/subscriptions';
+import { isPromoActive, isLifetimeOfferActive } from '@/services/subscriptions';
 
 // A home é pré-renderizada. Sem isto, as campanhas abertas e as oficinas
 // publicadas só mudariam na LP quando saísse um deploy novo. Com a
@@ -51,6 +51,14 @@ export default async function Home() {
   // 5 min depois do horário; o contador da faixa se esconde sozinho no fim.
   const promo = isPromoActive();
 
+  // Acesso Vitalício: até o prazo e enquanto houver vaga. Com a revalidação de
+  // 5 min, pode aparecer até 5 min depois de esgotar; o checkout é a Hotmart.
+  const { count: founders } = await supabase
+    .from('founders')
+    .select('user_id', { count: 'exact', head: true })
+    .is('revoked_at', null);
+  const lifetime = isLifetimeOfferActive(founders ?? 0);
+
   return (
     <>
       <Navbar promo={promo} />
@@ -61,8 +69,8 @@ export default async function Home() {
         <FeaturesSection />
         <ExpertsSection experts={experts} />
         <HowItWorksSection />
-        <PlansSection promo={promo} />
-        <FaqSection />
+        <PlansSection promo={promo} lifetime={lifetime} />
+        <FaqSection lifetime={lifetime} />
         <CTASection />
       </main>
       <Footer />

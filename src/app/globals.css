@@ -19,6 +19,11 @@
      lado no card de "Participando" pendente. */
   --color-popline-orange: #ff7a18;
   --color-popline-orange-light: #ffab73;
+  /* Dourado do Acesso Vitalício / Membro Fundador. Amostrado da arte
+     public/banner-vitalicio-fundador.png (letreiro e placa "Fundador"). */
+  --color-gold-light: #fbe78a;
+  --color-gold: #f1b836;
+  --color-gold-dark: #b57b0d;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -44,6 +49,18 @@ body {
 /* Gradient text utility */
 .gradient-text {
   background: linear-gradient(135deg, var(--color-popline-light), var(--color-popline-pink), var(--color-popline-magenta));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Dourado metálico do Vitalício (fora de layer, como .gradient-bg) */
+.gold-bg {
+  background: linear-gradient(135deg, var(--color-gold-dark), var(--color-gold) 30%, var(--color-gold-light) 50%, var(--color-gold) 70%, var(--color-gold-dark));
+}
+
+.gold-text {
+  background: linear-gradient(180deg, var(--color-gold-light), var(--color-gold) 55%, var(--color-gold-dark));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

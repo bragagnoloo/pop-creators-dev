@@ -7,7 +7,8 @@ interface PurchaseAccessEmailProps {
   fullName: string;
   email: string;
   planName: string;
-  expiresAt: string;
+  /** null = Acesso Vitalício (sem vencimento). */
+  expiresAt: string | null;
   accessUrl: string;
   communityUrl: string;
   variant: PurchaseAccessVariant;
@@ -63,7 +64,7 @@ export default function PurchaseAccessEmail({
       <Section style={card}>
         <Text style={cardLabel}>Plano ativo</Text>
         <Text style={cardValue}>{planName}</Text>
-        <Text style={cardMeta}>Válido até {expiresAt}</Text>
+        <Text style={cardMeta}>{expiresAt ? `Válido até ${expiresAt}` : 'Acesso vitalício, sem mensalidade'}</Text>
         <Text style={cardMeta}>Conta: <strong>{email}</strong> (o mesmo e-mail da compra)</Text>
       </Section>
 

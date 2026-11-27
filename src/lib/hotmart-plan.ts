@@ -39,6 +39,10 @@ const OFFER_MAP: Record<string, PlanId> = {
   rxeqtcod: 'yearly',
   // Oferta Black Friday 2026 (30% OFF no Anual).
   axbmz79q: 'yearly',
+  // Acesso Vitalício (produto N108692877Q, pagamento único): oferta Black
+  // Friday (R$ 999) e preço base (R$ 2.000).
+  '8vjtk35y': 'lifetime',
+  uzkzp51i:   'lifetime',
 };
 
 // Plano da assinatura na Hotmart (produto 8038052). REC_Plano Anual é a

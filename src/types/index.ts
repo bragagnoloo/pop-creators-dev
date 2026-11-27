@@ -363,7 +363,7 @@ export interface LessonComment {
   createdAt: string;
 }
 
-export type PlanId = 'free' | 'monthly' | 'semester' | 'yearly';
+export type PlanId = 'free' | 'monthly' | 'semester' | 'yearly' | 'lifetime';
 
 export interface Subscription {
   userId: string;

@@ -7,6 +7,8 @@ import { useAuth } from '@/providers/AuthProvider';
 import * as userService from '@/services/users';
 import { ROUTES } from '@/lib/constants';
 import Avatar from './Avatar';
+import FounderBadge from './FounderBadge';
+import { useFounderIds } from '@/hooks/useFounderIds';
 
 type IconProps = { className?: string };
 
@@ -88,6 +90,8 @@ export default function MobileTopBar() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [fullName, setFullName] = useState('');
   const avatarRef = useRef<HTMLDivElement>(null);
+  const { founderIds } = useFounderIds();
+  const isFounder = !!user && founderIds.has(user.id);
 
   useEffect(() => {
     if (!user) return;
@@ -166,6 +170,7 @@ export default function MobileTopBar() {
               <div className="px-4 py-3 border-b border-border">
                 <p className="text-xs text-text-secondary truncate">{user?.email}</p>
                 {fullName && <p className="text-sm font-medium text-white truncate">{fullName}</p>}
+                {isFounder && <div className="mt-1"><FounderBadge size="xs" /></div>}
               </div>
               <button
                 onClick={handleLogout}

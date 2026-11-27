@@ -21,6 +21,7 @@ function ObrigadoContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [userView, setView] = useState<View>('loading');
+  const [isLifetime, setIsLifetime] = useState(false);
   const ref = searchParams.get('ref');
   const isPaidRedirect = ref === 'hotmart' || ref === 'kiwify';
   // Sem login e vindo do checkout: não há o que consultar, a versão é fixa.
@@ -66,6 +67,7 @@ function ObrigadoContent() {
           return;
         }
         setView('full');
+        setIsLifetime(sub.plan === 'lifetime');
         if (isPaidRedirect) firePurchase(sub.plan);
       });
     };
@@ -127,15 +129,15 @@ function ObrigadoContent() {
         <div className="flex flex-col items-center gap-3">
           <div className="animate-slide-up inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-card border border-popline-pink/20">
             <span className="text-popline-light text-xs font-bold tracking-widest">
-              ✦ ASSINATURA CONFIRMADA ✦
+              {isLifetime ? '✦ MEMBRO FUNDADOR ✦' : '✦ ASSINATURA CONFIRMADA ✦'}
             </span>
           </div>
           <div className="animate-slide-up-delay-1">
             <p className="text-lg text-text-secondary mb-1">Parabéns, Creator!</p>
             <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">
-              <span className="gradient-text">Sua assinatura</span>
+              <span className="gradient-text">{isLifetime ? 'Seu acesso vitalício' : 'Sua assinatura'}</span>
               <br />
-              <span className="gradient-text">está ativa.</span>
+              <span className="gradient-text">{isLifetime ? 'está ativo.' : 'está ativa.'}</span>
             </h1>
           </div>
         </div>
@@ -148,6 +150,16 @@ function ObrigadoContent() {
           <span className="text-text-primary font-medium">gerador de roteiros com IA</span>{' '}
           e muito mais.
         </p>
+
+        {view === 'full' && isLifetime && (
+          <div className="animate-slide-up-delay-3 w-full max-w-md rounded-2xl border border-gold/40 bg-gold/5 p-6 text-left space-y-2">
+            <p className="font-semibold text-gold">Agende sua consultoria de 30 minutos</p>
+            <p className="text-sm text-text-secondary leading-relaxed">
+              Entre na Comunidade VIP e chame o time POPline para combinar o melhor horário. Sua tag de
+              Fundador e os 500 pontos já estão no seu perfil.
+            </p>
+          </div>
+        )}
 
         {view === 'pending-guest' && (
           <div className="animate-slide-up-delay-3 w-full max-w-md glass-card border border-popline-pink/20 rounded-2xl p-6 text-left space-y-3">

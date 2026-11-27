@@ -85,7 +85,8 @@ export async function GET(req: NextRequest) {
     .eq('subscription_status', 'active')
     .or(`expires_at.is.null,expires_at.gt.${now}`);
 
-  const byPlan = { monthly: 0, semester: 0, yearly: 0 };
+  // Vitalício entra na contagem, mas não no MRR: é pagamento único.
+  const byPlan = { monthly: 0, semester: 0, yearly: 0, lifetime: 0 };
   for (const r of planRows ?? []) {
     if (r.plan in byPlan) byPlan[r.plan as keyof typeof byPlan]++;
   }

@@ -5,7 +5,9 @@ import Button from './Button';
 import PromoCountdown from './PromoCountdown';
 import { useAuth } from '@/providers/AuthProvider';
 import { useCheckout } from '@/hooks/useCheckout';
-import { PLANS, PLAN_ORDER, isPromoActive, PROMO_PRICES, PROMO_LABEL } from '@/services/subscriptions';
+import { PLANS, PLAN_ORDER, isPromoActive, isLifetimeOfferActive, PROMO_PRICES, PROMO_LABEL } from '@/services/subscriptions';
+import { useFounderIds } from '@/hooks/useFounderIds';
+import LifetimeOfferCard from '@/components/plans/LifetimeOfferCard';
 import { PAYWALL_TITLE, PAYWALL_PRESETS, type PaywallContext } from '@/lib/paywall-presets';
 import type { PlanId } from '@/types';
 
@@ -26,6 +28,8 @@ export default function Paywall({ isOpen, onClose, feature, description, context
   const { subscribeTo, busy } = useCheckout(user);
   const preset = PAYWALL_PRESETS[context];
   const promo = isPromoActive();
+  const { founderIds, isLoading: loadingFounders } = useFounderIds();
+  const showLifetime = !loadingFounders && isLifetimeOfferActive(founderIds.size);
 
   useEffect(() => {
     if (isOpen) document.body.style.overflow = 'hidden';
@@ -42,8 +46,9 @@ export default function Paywall({ isOpen, onClose, feature, description, context
   const subtitle =
     description ?? (feature && context === 'default' ? `${feature} faz parte dos planos pagos.` : preset.description);
 
-  // Planos pagos só (free é o status atual de quem viu o paywall)
-  const paidPlans = PLAN_ORDER.filter(id => id !== 'free') as Exclude<PlanId, 'free'>[];
+  // Planos pagos só (free é o status atual de quem viu o paywall). O vitalício
+  // tem card próprio, só enquanto a oferta estiver no ar.
+  const paidPlans = PLAN_ORDER.filter(id => id !== 'free' && id !== 'lifetime') as Exclude<PlanId, 'free' | 'lifetime'>[];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -85,6 +90,12 @@ export default function Paywall({ isOpen, onClose, feature, description, context
             <p className="text-sm font-semibold text-center text-popline-light">
               {preset.plansHeading}
             </p>
+
+            {showLifetime && (
+              <div className="pt-3">
+                <LifetimeOfferCard compact onClick={() => subscribeTo('lifetime')} disabled={busy} />
+              </div>
+            )}
 
             {paidPlans.map(planId => {
               const plan = PLANS[planId];

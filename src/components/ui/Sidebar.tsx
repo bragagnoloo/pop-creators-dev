@@ -7,6 +7,8 @@ import { useAuth } from '@/providers/AuthProvider';
 import * as userService from '@/services/users';
 import { ROUTES } from '@/lib/constants';
 import Avatar from './Avatar';
+import FounderBadge from './FounderBadge';
+import { useFounderIds } from '@/hooks/useFounderIds';
 
 type IconProps = { className?: string };
 
@@ -98,6 +100,8 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { user, logout } = useAuth();
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [fullName, setFullName] = useState<string>('');
+  const { founderIds } = useFounderIds();
+  const isFounder = !!user && founderIds.has(user.id);
 
   useEffect(() => {
     if (!user) return;
@@ -175,6 +179,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
           <Avatar src={photoUrl} name={fullName || user?.email} size="sm" />
           {!collapsed && (
             <div className="flex-1 min-w-0">
+              {isFounder && <div className="mb-0.5"><FounderBadge size="xs" /></div>}
               <p className="text-xs text-text-secondary truncate">{user?.email}</p>
             </div>
           )}

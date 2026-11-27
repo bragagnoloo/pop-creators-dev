@@ -1,8 +1,9 @@
 import PlanOfferCard, { PLAN_DISPLAY_ORDER, PLAN_GRID_CLASS } from '@/components/plans/PlanOfferCard';
+import LifetimeOfferCard from '@/components/plans/LifetimeOfferCard';
 import { ROUTES } from '@/lib/constants';
 
-// `promo` vem da página (decidido no servidor, junto com a faixa do topo).
-export default function PlansSection({ promo = false }: { promo?: boolean }) {
+// `promo` e `lifetime` vêm da página (decididos no servidor, junto com a faixa do topo).
+export default function PlansSection({ promo = false, lifetime = false }: { promo?: boolean; lifetime?: boolean }) {
   return (
     <section id="planos" className="relative py-28 px-4 overflow-hidden">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[1px] bg-gradient-to-r from-transparent via-popline-pink/30 to-transparent" />
@@ -20,6 +21,12 @@ export default function PlansSection({ promo = false }: { promo?: boolean }) {
             Desbloqueie campanhas, aulas com experts, IA de roteiros e oportunidades exclusivas.
           </p>
         </div>
+
+        {lifetime && (
+          <div className="mb-16">
+            <LifetimeOfferCard href={ROUTES.REGISTER} />
+          </div>
+        )}
 
         <div className={PLAN_GRID_CLASS}>
           {PLAN_DISPLAY_ORDER.map((planId) => (

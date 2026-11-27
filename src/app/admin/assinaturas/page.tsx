@@ -210,7 +210,7 @@ export default function AdminAssinaturasPage() {
             <p className="text-xs text-text-secondary mb-0.5">MRR estimado</p>
             <p className="text-2xl font-bold gradient-text">{stats ? formatBRL(stats.mrr) : '—'}</p>
             <div className="flex gap-3 mt-1">
-              {(['monthly','semester','yearly'] as PlanId[]).map(p => (
+              {(['monthly','semester','yearly','lifetime'] as PlanId[]).map(p => (
                 <span key={p} className="text-[10px] text-text-secondary">
                   {PLANS[p].name.slice(0,3)}: <span className="text-text-primary">{byPlan[p] ?? 0}</span>
                 </span>
@@ -298,7 +298,7 @@ export default function AdminAssinaturasPage() {
         <Card>
           <h3 className="text-sm font-semibold mb-4">Distribuição por plano</h3>
           <div className="space-y-3">
-            {(['monthly','semester','yearly'] as PlanId[]).map((plan) => {
+            {(['monthly','semester','yearly','lifetime'] as PlanId[]).map((plan) => {
               const count = byPlan[plan] ?? 0;
               const pct = totalAtivos > 0 ? Math.round((count / totalAtivos) * 100) : 0;
               return (

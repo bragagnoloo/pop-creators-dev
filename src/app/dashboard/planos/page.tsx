@@ -10,6 +10,9 @@ import * as subService from '@/services/subscriptions';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import PlanOfferCard, { PLAN_DISPLAY_ORDER, PLAN_GRID_CLASS } from '@/components/plans/PlanOfferCard';
+import LifetimeOfferCard from '@/components/plans/LifetimeOfferCard';
+import FounderBadge from '@/components/ui/FounderBadge';
+import { useFounderIds } from '@/hooks/useFounderIds';
 
 export default function PlanosPage() {
   const { user } = useAuth();
@@ -27,6 +30,13 @@ export default function PlanosPage() {
   // Promo (de/por, contador, link com desconto) vale para free e assinantes.
   const promo = subService.isPromoActive();
   const expiresAt = sub?.expiresAt ? new Date(sub.expiresAt) : null;
+  const isLifetime = currentPlan === 'lifetime';
+
+  // Vitalício: só até o prazo e enquanto houver vaga (a lista carregada decide).
+  const { founderIds, isLoading: loadingFounders } = useFounderIds();
+  const isFounder = !!user && founderIds.has(user.id);
+  const showLifetime = !loadingFounders && !isLifetime
+    && subService.isLifetimeOfferActive(founderIds.size);
 
   // Polling: quando voltar com ?payment=success, aguardar plano ativar
   useEffect(() => {
@@ -89,8 +99,19 @@ export default function PlanosPage() {
               <h2 className="text-xl font-bold">{subService.PLANS[currentPlan].name}</h2>
               {currentPlan !== 'free' && <Badge variant="success">Ativo</Badge>}
               {currentPlan === 'free' && <Badge variant="warning">Limitado</Badge>}
+              {isFounder && <FounderBadge />}
             </div>
-            {expiresAt && currentPlan !== 'free' && (
+            {isLifetime && (
+              <p className="text-xs text-text-secondary mt-1">
+                Acesso vitalício · Sem mensalidade
+              </p>
+            )}
+            {isFounder && (
+              <p className="text-xs text-text-secondary mt-1">
+                Sua consultoria de 30 min com o time POPline: chame a equipe na Comunidade VIP para agendar.
+              </p>
+            )}
+            {expiresAt && currentPlan !== 'free' && !isLifetime && (
               <p className="text-xs text-text-secondary mt-1">
                 Expira em {expiresAt.toLocaleDateString('pt-BR')}
                 {sub?.kiwifySubscriptionId
@@ -107,19 +128,28 @@ export default function PlanosPage() {
         </div>
       </Card>
 
-      {/* Grade de planos: mesmo card da LP, com a promo para qualquer plano. */}
-      <div className={`${PLAN_GRID_CLASS} pt-4`}>
-        {PLAN_DISPLAY_ORDER.map(planId => (
-          <PlanOfferCard
-            key={planId}
-            planId={planId}
-            promo={promo}
-            onClick={() => handleSubscribe(planId)}
-            disabled={currentPlan === planId}
-            ctaLabel={currentPlan === planId ? 'Plano atual' : promo && subService.PROMO_PRICES[planId] ? undefined : 'Assinar'}
-          />
-        ))}
-      </div>
+      {showLifetime && (
+        <div className="pt-4">
+          <LifetimeOfferCard onClick={() => handleSubscribe('lifetime')} />
+        </div>
+      )}
+
+      {/* Grade de planos: mesmo card da LP, com a promo para qualquer plano.
+          Quem é vitalício não tem o que assinar. */}
+      {!isLifetime && (
+        <div className={`${PLAN_GRID_CLASS} pt-4`}>
+          {PLAN_DISPLAY_ORDER.map(planId => (
+            <PlanOfferCard
+              key={planId}
+              planId={planId}
+              promo={promo}
+              onClick={() => handleSubscribe(planId)}
+              disabled={currentPlan === planId}
+              ctaLabel={currentPlan === planId ? 'Plano atual' : promo && subService.PROMO_PRICES[planId] ? undefined : 'Assinar'}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Tabela comparativa */}
       <Card>

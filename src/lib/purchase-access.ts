@@ -251,7 +251,8 @@ export type AccessEmailInput = {
   email: string;
   fullName: string;
   planName: string;
-  expiresAt: string;
+  /** null = Acesso Vitalício (sem vencimento). */
+  expiresAt: string | null;
   variant: PurchaseAccessVariant;
   transaction: string | null;
 };
